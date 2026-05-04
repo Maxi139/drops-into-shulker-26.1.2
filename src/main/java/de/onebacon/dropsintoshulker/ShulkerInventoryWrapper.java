@@ -1,35 +1,23 @@
 package de.onebacon.dropsintoshulker;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.BlockWithEntity;
-import net.minecraft.block.entity.ShulkerBoxBlockEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.util.DyeColor;
-import net.minecraft.util.collection.DefaultedList;
-import net.minecraft.util.math.BlockPos;
-
-import org.jetbrains.annotations.Nullable;
-import org.spongepowered.asm.mixin.Shadow;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.ShulkerBoxBlockEntity;
 
 /**
- * Wrapper of ShulkerBoxBlockEntity, to allow writing of NBT and adding stacks,
- * similar to SimpleInventory.
+ * Minimal helper around a shulker block entity to merge picked-up stacks into its contents.
  */
-public class ShulkerInventoryWrapper extends ShulkerBoxBlockEntity {
+public final class ShulkerInventoryWrapper {
 
     private final ShulkerBoxBlockEntity parent;
 
-    public ShulkerInventoryWrapper(@Nullable DyeColor color, BlockPos pos, BlockState state, ShulkerBoxBlockEntity parent) {
-        super(color, pos, state);
+    public ShulkerInventoryWrapper(ShulkerBoxBlockEntity parent) {
         this.parent = parent;
     }
 
     public ItemStack addStack(ItemStack stack) {
         ItemStack itemStack = stack.copy();
         // Prevent shulker stacking
-        if (!parent.canInsert(0, stack, null)) {
+        if (!parent.canPlaceItemThroughFace(0, stack, null)) {
             return itemStack;
         }
 
@@ -40,9 +28,9 @@ public class ShulkerInventoryWrapper extends ShulkerBoxBlockEntity {
     }
 
     private void addToExistingSlot(ItemStack stack) {
-        for (int i = 0; i < parent.size(); ++i) {
-            ItemStack itemStack = parent.getStack(i);
-            if (ItemStack.areItemsEqual(itemStack, stack)) {
+        for (int i = 0; i < parent.getContainerSize(); ++i) {
+            ItemStack itemStack = parent.getItem(i);
+            if (ItemStack.isSameItemSameComponents(itemStack, stack)) {
                 this.transfer(stack, itemStack);
                 if (stack.isEmpty()) {
                     return;
@@ -53,10 +41,10 @@ public class ShulkerInventoryWrapper extends ShulkerBoxBlockEntity {
     }
 
     private void addToNewSlot(ItemStack stack) {
-        for (int i = 0; i < parent.size(); ++i) {
-            ItemStack itemStack = parent.getStack(i);
+        for (int i = 0; i < parent.getContainerSize(); ++i) {
+            ItemStack itemStack = parent.getItem(i);
             if (itemStack.isEmpty()) {
-                parent.setStack(i, stack.copy());
+                parent.setItem(i, stack.copy());
                 stack.setCount(0);
                 return;
             }
@@ -65,12 +53,11 @@ public class ShulkerInventoryWrapper extends ShulkerBoxBlockEntity {
     }
 
     private void transfer(ItemStack source, ItemStack target) {
-        int i = Math.min(parent.getMaxCountPerStack(), target.getMaxCount());
+        int i = Math.min(parent.getMaxStackSize(), target.getMaxStackSize());
         int j = Math.min(source.getCount(), i - target.getCount());
         if (j > 0) {
-            target.increment(j);
-            source.decrement(j);
-            // this.markDirty();
+            target.grow(j);
+            source.shrink(j);
         }
     }
 
