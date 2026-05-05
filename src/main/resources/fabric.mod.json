@@ -17,6 +17,12 @@
 	"entrypoints": {
 		"main": [
 			"de.onebacon.dropsintoshulker.DropsIntoShulker"
+		],
+		"client": [
+			"de.onebacon.dropsintoshulker.client.DropsIntoShulkerClient"
+		],
+		"modmenu": [
+			"de.onebacon.dropsintoshulker.client.DropsIntoShulkerModMenuApi"
 		]
 	},
 	"mixins": [

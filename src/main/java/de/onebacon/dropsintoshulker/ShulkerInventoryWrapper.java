@@ -14,17 +14,23 @@ public final class ShulkerInventoryWrapper {
         this.parent = parent;
     }
 
-    public ItemStack addStack(ItemStack stack) {
+    public InsertResult addStack(ItemStack stack) {
         ItemStack itemStack = stack.copy();
         // Prevent shulker stacking
         if (!parent.canPlaceItemThroughFace(0, stack, null)) {
-            return itemStack;
+            return new InsertResult(itemStack, 0, ShulkerInsertRules.FailureReason.SHULKER_INCOMPATIBLE);
         }
 
         this.addToExistingSlot(itemStack);
         this.addToNewSlot(itemStack);
 
-        return itemStack.isEmpty() ? ItemStack.EMPTY : itemStack;
+        ItemStack remainder = itemStack.isEmpty() ? ItemStack.EMPTY : itemStack;
+        int insertedCount = stack.getCount() - remainder.getCount();
+        if (insertedCount == 0 && !remainder.isEmpty()) {
+            return new InsertResult(remainder, 0, ShulkerInsertRules.FailureReason.SHULKER_FULL);
+        }
+
+        return new InsertResult(remainder, insertedCount, null);
     }
 
     private void addToExistingSlot(ItemStack stack) {
@@ -61,4 +67,6 @@ public final class ShulkerInventoryWrapper {
         }
     }
 
+    public record InsertResult(ItemStack remainder, int insertedCount, ShulkerInsertRules.FailureReason failureReason) {
+    }
 }
